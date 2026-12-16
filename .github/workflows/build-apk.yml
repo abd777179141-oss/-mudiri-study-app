@@ -1,9 +1,10 @@
-
-name: Build APK
+name: Build Mudiri Study APK
 
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - 'mudiri-apk-project.zip'
       - '.github/workflows/build-apk.yml'
@@ -13,16 +14,13 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract project
-        run: |
-          unzip -o mudiri-apk-project.zip -d project
-          cd project
-          npm install
-          npx cap add android
-          npx cap sync android
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -30,9 +28,25 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Extract project and install dependencies
+        run: |
+          unzip -o mudiri-apk-project.zip -d project
+          cd project/mudiri-apk-project
+          npm install
+
+      - name: Add Android platform
+        run: |
+          cd project/mudiri-apk-project
+          npx cap add android
+
+      - name: Sync Capacitor
+        run: |
+          cd project/mudiri-apk-project
+          npx cap sync android
+
       - name: Build APK
         run: |
-          cd project/android
+          cd project/mudiri-apk-project/android
           chmod +x gradlew
           ./gradlew assembleDebug
 
@@ -40,4 +54,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Mudiri-Study-APK
-          path: project/android/app/build/outputs/apk/debug/app-debug.apk
+          path: project/mudiri-apk-project/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          
