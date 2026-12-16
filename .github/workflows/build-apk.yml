@@ -1,0 +1,43 @@
+
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'mudiri-apk-project.zip'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract project
+        run: |
+          unzip -o mudiri-apk-project.zip -d project
+          cd project
+          npm install
+          npx cap add android
+          npx cap sync android
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build APK
+        run: |
+          cd project/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mudiri-Study-APK
+          path: project/android/app/build/outputs/apk/debug/app-debug.apk
