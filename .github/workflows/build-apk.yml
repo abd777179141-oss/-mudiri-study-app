@@ -1,3 +1,4 @@
+
 name: Build Mudiri Study APK
 
 on:
@@ -33,6 +34,11 @@ jobs:
           unzip -o mudiri-apk-project.zip -d project
           cd project/mudiri-apk-project
           npm install
+
+      - name: Update application ID
+        run: |
+          cd project/mudiri-apk-project
+          sed -i 's/com.mudiri.study/com.mudiri.study.independent/g' capacitor.config.json
 
       - name: Add Android platform
         run: |
