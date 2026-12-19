@@ -1,65 +1,43 @@
-
-name: Build Mudiri Study APK
-
+name: Build Mudiri Study APK (Signed)
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - main
-    paths:
-      - 'mudiri-apk-project.zip'
-      - '.github/workflows/build-apk.yml'
-
+    branches: [ main ]
+  workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
+          node-version: 20
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-
-      - name: Extract project and install dependencies
+          java-version: 17
+      - name: Extract mudiri-apk-project.zip
         run: |
-          unzip -o mudiri-apk-project.zip -d project
-          cd project/mudiri-apk-project
+          rm -rf project && mkdir -p project
+          unzip -q mudiri-apk-project.zip -d project
+      - name: Install dependencies & sync Android
+        working-directory: project/mudiri-apk-project
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
           npm install
-
-      - name: Update application ID
-        run: |
-          cd project/mudiri-apk-project
-          sed -i 's/com.mudiri.study/com.mudiri.study.independent/g' capacitor.config.json
-
-      - name: Add Android platform
-        run: |
-          cd project/mudiri-apk-project
-          npx cap add android
-
-      - name: Sync Capacitor
-        run: |
-          cd project/mudiri-apk-project
+          npx cap add android || true
           npx cap sync android
-
+          bash scripts/setup-signing.sh
       - name: Build APK
+        working-directory: project/mudiri-apk-project/android
         run: |
-          cd project/mudiri-apk-project/android
           chmod +x gradlew
           ./gradlew assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: Mudiri-Study-APK
-          path: project/mudiri-apk-project/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          path: project/mudiri-apk-project/android/app/build/outputs/apk/debug/*.apk
           
